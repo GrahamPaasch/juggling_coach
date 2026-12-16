@@ -2,6 +2,8 @@ import sqlite3
 from dataclasses import asdict
 from datetime import datetime
 
+from ..analysis.metrics import AdvancedMetrics
+
 class SessionManager:
     def __init__(self, db_path: str = "juggling_sessions.db"):
         self.conn = sqlite3.connect(db_path)
@@ -30,4 +32,4 @@ class SessionManager:
                 (timestamp, throw_height_consistency, horizontal_drift, 
                  beat_timing_error, dwell_ratio, pattern_symmetry)
                 VALUES (?, ?, ?, ?, ?, ?)
-            """, (datetime.now().isoformat(), *astdict(metrics).values()))
+            """, (datetime.now().isoformat(), *asdict(metrics).values()))

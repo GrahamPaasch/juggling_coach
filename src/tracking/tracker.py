@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from dataclasses import dataclass
 from typing import Dict, List, Tuple, Optional
 import numpy as np
 from scipy.spatial import distance
