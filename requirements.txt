@@ -2,4 +2,6 @@ numpy>=1.19.1
 opencv-python>=4.3.0
 PyYAML>=5.3.1
 scipy>=1.5.2
-android-qpython>=3.0.0  # For touch support
+# android-qpython is not on PyPI and nothing imports it; listing it made
+# `pip install -r requirements.txt` fail. Install QPython on the device instead
+# if you run the app on Android.
