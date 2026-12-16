@@ -55,7 +55,8 @@ def test_detect_multiple_balls(detector):
     centers = detector.detect(frame)
     
     assert len(centers) == 2
-    for (x, y), (cx, cy) in zip(positions, centers):
+    # findContours returns contours in no particular order, so compare sorted.
+    for (x, y), (cx, cy) in zip(sorted(positions), sorted(centers)):
         assert abs(x - cx) < 5
         assert abs(y - cy) < 5
 
@@ -83,8 +84,9 @@ def test_no_balls_detected(detector):
 @pytest.mark.parametrize("ball_color,expected_detection", [
     ((60, 255, 255), True),   # Green ball - should detect
     ((0, 255, 255), False),   # Red ball - should not detect
-    ((30, 50, 50), False),    # Dark green - edge case
-    ((80, 255, 255), False)   # Blue - should not detect
+    ((30, 50, 50), True),     # Exactly color_lower: cv2.inRange bounds are inclusive
+    ((80, 255, 255), True),   # Exactly color_upper (hue 80 is still green-cyan)
+    ((120, 255, 255), False)  # Blue - should not detect
 ])
 def test_color_detection(detector, ball_color, expected_detection):
     """Test ball detection with different colors."""
@@ -113,9 +115,12 @@ def test_noise_robustness(detector, noise_level):
     cv2.circle(img, (150, 150), 20, (60, 255, 255), -1)
     img = cv2.cvtColor(img, cv2.COLOR_HSV2BGR)
     
-    # Add noise
-    noise = np.random.normal(0, noise_level * 255, img.shape).astype(np.uint8)
-    noisy_img = cv2.add(img, noise)
+    # Add zero-mean Gaussian noise. Casting signed noise straight to uint8
+    # wraps negatives to ~255, which is far noisier than intended, so add in a
+    # wider type and clip. Seeded so the test is deterministic.
+    rng = np.random.default_rng(0)
+    noise = rng.normal(0, noise_level * 255, img.shape)
+    noisy_img = np.clip(img.astype(np.int16) + noise, 0, 255).astype(np.uint8)
     
     centers = detector.detect(noisy_img)
     if noise_level < 0.3:  # Should detect ball with reasonable noise
